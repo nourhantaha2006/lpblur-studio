@@ -26,6 +26,17 @@ LPBLUR_ROOT=/path/to/LPBlur python3 app.py
 
 (WSL: use the Linux path, e.g. `/mnt/c/Users/you/Downloads/LPBlur`.)
 
+## Live version
+
+https://lpblur-studio.onrender.com
+
+A public copy that runs on a server, so a link is all anyone needs. It is
+hosted free on Render: the instance sleeps after 15 minutes with no visitors
+and takes about a minute to wake on the next visit (the browser shows a
+loading page in the meantime). Plates you upload there live in memory only and
+are lost when the instance restarts; the twelve bundled demo pairs are always
+there.
+
 ## Run it in Colab
 
 The same app runs on a hosted Colab runtime, with the notebook
