@@ -26,6 +26,17 @@ LPBLUR_ROOT=/path/to/LPBlur python3 app.py
 
 (WSL: use the Linux path, e.g. `/mnt/c/Users/you/Downloads/LPBlur`.)
 
+## Run it in Colab
+
+The same app runs on a hosted Colab runtime, with the notebook
+`LPBlur_Studio_Colab.ipynb` in this folder. Two things matter there:
+
+* The app must listen on every interface, because Colab's port proxy reaches it
+  from another host. Set `LPBLUR_HOST=0.0.0.0` for that; the notebook's launch
+  cell does it for you. Left unset, the app binds `127.0.0.1` exactly as before,
+  so nothing off your machine can reach it.
+* Ports are picked by `LPBLUR_PORT` (default 8770), same as locally.
+
 ## What is on screen
 
 * **Viewer** — the blurred plate and the result, wipe slider in the middle.

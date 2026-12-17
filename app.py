@@ -467,10 +467,14 @@ def open_browser(url):
 
 def main():
     port = int(os.environ.get("LPBLUR_PORT", "8770"))
+    # Address the server listens on. Loopback by default, so nothing off the
+    # machine can reach it. Set LPBLUR_HOST=0.0.0.0 to accept connections from
+    # outside the machine, which is what a hosted notebook's port proxy needs.
+    host = os.environ.get("LPBLUR_HOST", "127.0.0.1")
     httpd = None
     for p in range(port, port + 20):
         try:
-            httpd = ThreadingHTTPServer(("127.0.0.1", p), Handler)
+            httpd = ThreadingHTTPServer((host, p), Handler)
             port = p
             break
         except OSError:
