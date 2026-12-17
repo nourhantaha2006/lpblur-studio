@@ -1,0 +1,110 @@
+[
+ {
+  "key": "ex01",
+  "name": "grab6139.jpg",
+  "condition": "low-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex02",
+  "name": "grab1227.jpg",
+  "condition": "low-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex03",
+  "name": "grab5338.jpg",
+  "condition": "low-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex04",
+  "name": "grab10328.jpg",
+  "condition": "low-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex05",
+  "name": "grab10629.jpg",
+  "condition": "low-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex06",
+  "name": "grab5540.jpg",
+  "condition": "low-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex07",
+  "name": "grab4286.jpg",
+  "condition": "normal-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex08",
+  "name": "grab3695.jpg",
+  "condition": "normal-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex09",
+  "name": "grab4885.jpg",
+  "condition": "normal-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex10",
+  "name": "grab1027.jpg",
+  "condition": "normal-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex11",
+  "name": "grab2162.jpg",
+  "condition": "normal-light",
+  "size": [
+   311,
+   133
+  ]
+ },
+ {
+  "key": "ex12",
+  "name": "grab5829.jpg",
+  "condition": "normal-light",
+  "size": [
+   311,
+   133
+  ]
+ }
+]
