@@ -29,13 +29,17 @@ LPBLUR_ROOT=/path/to/LPBlur python3 app.py
 ## Run it in Colab
 
 The same app runs on a hosted Colab runtime, with the notebook
-`LPBlur_Studio_Colab.ipynb` in this folder. Two things matter there:
+`LPBlur_Studio_Colab.ipynb` in this folder. The notebook starts the app, opens a
+public tunnel to it (a cloudflared quick tunnel) and prints the link to open.
+Colab's own port proxy is kept only as a last resort: it answered HTTP ERROR 500
+even with the app listening on every interface. Three things matter there:
 
-* The app must listen on every interface, because Colab's port proxy reaches it
-  from another host. Set `LPBLUR_HOST=0.0.0.0` for that; the notebook's launch
-  cell does it for you. Left unset, the app binds `127.0.0.1` exactly as before,
-  so nothing off your machine can reach it.
+* The app listens on every interface, because the tunnel reaches it from outside
+  the machine. Set `LPBLUR_HOST=0.0.0.0` for that; the notebook does it for you.
+  Left unset, the app binds `127.0.0.1` exactly as before, so nothing off your
+  machine can reach it.
 * Ports are picked by `LPBLUR_PORT` (default 8770), same as locally.
+* The tunnel link is random and only lives while the Colab session runs.
 
 ## What is on screen
 
