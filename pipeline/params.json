@@ -1,0 +1,85 @@
+{
+ "hist_eq": {},
+ "gamma": {
+  "gamma": 0.8
+ },
+ "gaussian": {
+  "sigma": 0.4
+ },
+ "median": {
+  "size": 3
+ },
+ "retinex": {
+  "sigma": 15
+ },
+ "clahe": {
+  "clip_limit": 1.0,
+  "grid": [
+   8,
+   8
+  ]
+ },
+ "unsharp": {
+  "sigma": 2.0,
+  "amount": 2.0
+ },
+ "wiener": {
+  "length": 7,
+  "angle": 0.0,
+  "K": 0.01
+ },
+ "wiener_adaptive": {
+  "lengths": [
+   3,
+   5,
+   7,
+   9,
+   11,
+   13
+  ],
+  "angle": 0.0,
+  "K": 0.01
+ },
+ "combo_clahe_unsharp": {
+  "clip_limit": 1.0,
+  "grid": [
+   8,
+   8
+  ],
+  "sigma": 1.2,
+  "amount": 1.2
+ },
+ "combo_wiener_clahe": {
+  "length": 7,
+  "angle": 0.0,
+  "K": 0.01,
+  "clip_limit": 1.0,
+  "grid": [
+   8,
+   8
+  ]
+ },
+ "combo_wiener_median": {
+  "length": 7,
+  "angle": 0.0,
+  "K": 0.01,
+  "size": 3
+ },
+ "richardson_lucy": {
+  "length": 11,
+  "angle": 0.0,
+  "iterations": 30
+ },
+ "richardson_lucy_adaptive": {
+  "lengths": [
+   3,
+   5,
+   7,
+   9,
+   11,
+   13
+  ],
+  "angle": 0.0,
+  "iterations": 20
+ }
+}
