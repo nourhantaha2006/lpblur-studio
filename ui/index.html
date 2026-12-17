@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LPBlur Studio — license-plate enhancement lab</title>
+<link rel="stylesheet" href="/ui/style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230a0e15'/%3E%3Crect x='6' y='12' width='28' height='16' rx='3' fill='none' stroke='%232be0ff' stroke-width='2'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="2.5" y="9" width="35" height="22" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="11" cy="20" r="2.1" fill="currentColor"/>
+        <circle cx="29" cy="20" r="2.1" fill="currentColor"/>
+        <path d="M16 16.5h8M16 20h8M16 23.5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brandtext">
+      <h1>LPBlur<span>&nbsp;Studio</span></h1>
+      <p>Grayscale plate enhancement &middot; 14 classical operators &middot; PSNR / SSIM / MSE</p>
+    </div>
+  </div>
+
+  <div class="topright">
+    <div class="picker">
+      <span class="micro">Plate pair</span>
+      <select id="pairSelect" aria-label="plate pair"></select>
+    </div>
+    <button class="ghost" id="randomBtn" title="random plate from the set (R)">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M3 7h4l2.5 10H21M3 17h4l2.5-10H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Shuffle
+    </button>
+    <button class="ghost" id="uploadBtn" title="load a plate from your own disk">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Load plate
+    </button>
+    <div class="chip" id="statusChip"><i></i><span>ready</span></div>
+    <input type="file" id="fileInput" accept="image/*" hidden />
+  </div>
+</header>
+
+<main class="stagegrid">
+  <section class="card viewer">
+    <div class="viewer-head">
+      <div class="platemeta">
+        <span class="micro">Subject</span>
+        <h2 id="pairName">—</h2>
+        <span class="tag" id="pairCond">—</span>
+      </div>
+      <div class="segmented" role="tablist">
+        <button data-view="wipe" class="on">Wipe</button>
+        <button data-view="side">Δ added</button>
+        <button data-view="ref">Reference</button>
+      </div>
+    </div>
+
+    <div class="stagecol">
+    <div class="platewrap" id="platewrap">
+      <div class="plate" id="plate">
+        <div class="frame">
+          <img id="imgBefore" alt="blurred input" />
+          <div class="layer" id="afterLayer"><img id="imgAfter" alt="enhanced result" /></div>
+          <div class="scanline" id="scanline"></div>
+          <div class="handle" id="handle"><span></span></div>
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="tagline left"><b>Input</b><span id="lblBefore">blurred</span></div>
+          <div class="tagline right"><b id="lblAfter">—</b><span id="lblParams"></span></div>
+          <div class="badges" id="badges"></div>
+          <div class="dropzone" id="dropzone">Drop a plate image to analyse it</div>
+        </div>
+      </div>
+      <div class="platecap">
+        <span class="mono" id="capSize">311 × 133 px</span>
+        <div class="ruler" title="100 px at display scale"></div>
+        <span class="mono" id="capScale">2× pixel view</span>
+      </div>
+    </div>
+    <div class="histcard" id="histcard">
+      <div class="histhead">
+        <span class="micro">Intensity histogram</span>
+        <div class="histkey">
+          <span><i class="k-in"></i>input</span>
+          <span><i class="k-out"></i>result</span>
+        </div>
+      </div>
+      <div class="histo" id="histo"></div>
+    </div>
+    </div>
+
+    <div class="wipebar">
+      <span class="micro">reveal</span>
+      <input type="range" id="wipe" min="0" max="100" value="52" aria-label="reveal slider" />
+      <span class="micro" id="wipeVal">52%</span>
+    </div>
+
+    <div class="trace">
+      <div class="tracehead">
+        <span class="micro">Trace</span>
+        <span class="mono dim" id="traceNote">select an operator</span>
+      </div>
+      <div class="frames" id="frames"></div>
+      <div class="tracefoot" id="traceFoot">stages of the selected operator</div>
+    </div>
+  </section>
+
+  <aside class="card operators">
+    <div class="ophead">
+      <span class="micro">Operators</span>
+      <span class="micro colhdr" id="deltaHdr">ΔPSNR test</span>
+      <button class="primary" id="runAll">Run all 14</button>
+    </div>
+    <div class="mlist" id="mlist"></div>
+    <div class="legend">
+      <span><i class="dot tone"></i>tone</span>
+      <span><i class="dot deconvolve"></i>deconvolve</span>
+      <span><i class="dot sharpen"></i>sharpen</span>
+      <span><i class="dot smooth"></i>smooth</span>
+      <span><i class="dot combined"></i>combined</span>
+    </div>
+  </aside>
+</main>
+
+<section class="bottomgrid">
+  <section class="card metrics">
+    <div class="metric" id="mPsnr">
+      <span class="micro">PSNR <em>dB</em></span>
+      <div class="value mono" data-v="0">—</div>
+      <div class="delta mono">—</div>
+      <div class="track"><i></i></div>
+    </div>
+    <div class="metric" id="mSsim">
+      <span class="micro">SSIM</span>
+      <div class="value mono" data-v="0">—</div>
+      <div class="delta mono">—</div>
+      <div class="track"><i></i></div>
+    </div>
+    <div class="metric" id="mMse">
+      <span class="micro">MSE</span>
+      <div class="value mono" data-v="0">—</div>
+      <div class="delta mono">—</div>
+      <div class="track"><i></i></div>
+    </div>
+    <div class="metric small" id="mEdge">
+      <span class="micro">Edge energy</span>
+      <div class="value mono">—</div>
+      <div class="delta mono">mean |∇|</div>
+    </div>
+    <div class="metric small" id="mTime">
+      <span class="micro">Runtime</span>
+      <div class="value mono">—</div>
+      <div class="delta mono">one image</div>
+    </div>
+  </section>
+
+  <section class="card chartcard">
+    <div class="cardhead">
+      <span class="micro">ΔPSNR vs input <em>test split</em></span>
+      <span class="mono dim" id="chartNote">600 pairs</span>
+    </div>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <section class="card finding">
+    <span class="micro">Headline result</span>
+    <p>No classical operator beats the unprocessed input on <b>PSNR</b>. The ones that visibly restore character edges pay for it: <b>CLAHE</b> −1.87 dB, <b>Wiener</b> −0.28 dB, while edge energy rises.</p>
+    <div class="findingfoot">
+      <span class="mono dim">600 held-out pairs</span>
+      <span class="mono dim" id="repoLine">github.com/nourhantaha2006/lpblur-plate-enhancement</span>
+    </div>
+  </section>
+</section>
+
+<div class="overlay" id="gallery">
+  <div class="overlay-head">
+    <div>
+      <span class="micro">Full sweep</span>
+      <h2>Every operator on <span id="galName">this plate</span></h2>
+      <p class="galsub" id="galSub"></p>
+    </div>
+    <button class="ghost" id="closeGallery">Close</button>
+  </div>
+  <div class="galgrid" id="galgrid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/ui/app.js"></script>
+</body>
+</html>
