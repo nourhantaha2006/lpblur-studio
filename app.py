@@ -122,6 +122,13 @@ with open(os.path.join(PIPE, "summary.csv")) as fh:
 
 LABEL_TO_KEY = {label: key for key, (label, _fn) in REGISTRY.items()}
 
+# Protocol, from results/split.json in the project repository: 1,100 pairs drawn
+# with seed 2026 from the 10,408 in the release, 500 for tuning and 600 held out
+# for the test split. The test size is also read from summary.csv itself, where
+# every operator row carries its own n.
+PROTOCOL = {"drawn": 1100, "tuning": 500, "test": 600, "seed": 2026,
+            "release_pairs": 10408, "lowlight_threshold": 60.0}
+
 
 # ---------------------------------------------------------------------------
 # images
@@ -329,22 +336,49 @@ def dataset_pairs(limit=60):
     return names[:limit]
 
 
+def num(row, field):
+    """Float from a summary.csv cell, or None when the method has no row."""
+    if not row:
+        return None
+    value = row.get(field)
+    if value in (None, ""):
+        return None
+    return float(value)
+
+
 def meta():
     methods_out = []
+    test_n = None
     for key in METHOD_ORDER:
         label, _fn = REGISTRY[key]
-        row = SUMMARY.get(label, {})
+        row = SUMMARY.get(label)
+        if row:
+            test_n = int(row["n"])
         methods_out.append({
             "key": key,
             "label": label,
             "short": SHORT.get(key, label),
             "params": PARAM_TEXT.get(key, ""),
             "group": GROUP.get(key, ""),
-            "test_psnr": float(row["psnr_mean"]) if row else None,
-            "test_ssim": float(row["ssim_mean"]) if row else None,
-            "test_dpsnr": float(row["psnr_delta"]) if row else None,
-            "test_grad": float(row["grad_mean"]) if row else None,
+            # evaluated is False for an operator the project implements but has
+            # no test-split row for (Richardson-Lucy with the adaptive PSF).
+            "evaluated": bool(row),
+            "test_n": int(row["n"]) if row else None,
+            "test_psnr": num(row, "psnr_mean"),
+            "test_psnr_std": num(row, "psnr_std"),
+            "test_ssim": num(row, "ssim_mean"),
+            "test_ssim_std": num(row, "ssim_std"),
+            "test_mse": num(row, "mse_mean"),
+            "test_dpsnr": num(row, "psnr_delta"),
+            "test_grad": num(row, "grad_mean"),
+            "test_wins": int(row["wins_psnr"]) if row else None,
+            "test_ms": num(row, "runtime_ms"),
         })
+    # The baseline row in the committed summary.csv carries n = 1200: an
+    # evaluate.py --merge run appended a second copy of the 600 baseline rows to
+    # per_image_metrics.csv. Duplicated rows leave the means untouched, but the
+    # test size is taken from the operator rows, never from that row.
+    test_n = test_n or PROTOCOL["test"]
     base = SUMMARY.get("blur (input)", {})
     return {
         "pairs": [{"id": "demo:" + d["key"], "name": d["name"],
@@ -352,10 +386,12 @@ def meta():
         "dataset": {"root": DATASET_ROOT, "available": bool(dataset_pairs(1)),
                     "pairs": dataset_pairs()},
         "methods": methods_out,
+        "protocol": dict(PROTOCOL, test=test_n),
+        "params": PARAMS,
         "baseline": {
-            "psnr": float(base["psnr_mean"]), "ssim": float(base["ssim_mean"]),
-            "mse": float(base["mse_mean"]), "grad": float(base["grad_mean"]),
-            "n": int(base["n"]) // 2,
+            "psnr": num(base, "psnr_mean"), "ssim": num(base, "ssim_mean"),
+            "mse": num(base, "mse_mean"), "grad": num(base, "grad_mean"),
+            "n": test_n,
         },
         "project": {
             "repo": "github.com/nourhantaha2006/lpblur-plate-enhancement",
