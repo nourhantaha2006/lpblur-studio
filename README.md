@@ -59,7 +59,9 @@ even with the app listening on every interface. Three things matter there:
   change), `Reference` shows the sharp ground-truth plate.
 * **Operators** — all fourteen operators from `methods.build_methods()` with
   their tuned parameters. Click one to run it. `Run all 14` sweeps the whole
-  set and opens the comparison wall.
+  set and opens the comparison wall. Thirteen of the fourteen carry test-split
+  numbers; Richardson-Lucy with the adaptive PSF runs live but has no row in the
+  project's results table, and the list says so instead of showing a number.
 * **Pipeline trace** — the intermediate stages of the selected operator, in
   order, as they are produced.
 * **Metrics** — PSNR, SSIM, MSE and edge energy for this plate, computed with
@@ -67,6 +69,11 @@ even with the app listening on every interface. Three things matter there:
 * **ΔPSNR ladder** — the committed 600-pair test-split numbers from
   `results/summary.csv`, so the per-plate reading can be compared with the
   project's own results table.
+* **Numbers** (button, or `N`, or `/#numbers`) — the full results table for the
+  600-pair test split: PSNR, SSIM, MSE, edge energy, ΔPSNR, per-image win count
+  and runtime for every operator, plus the tuned parameters the pipeline is
+  actually running. Nothing on that panel is computed here; it is the project's
+  `results/summary.csv` and `results/params.json` rendered.
 
 Keyboard: `↑`/`↓` switch operator, `R` random plate, `G` full sweep, `Esc`
 closes the sweep.
@@ -77,8 +84,11 @@ Two different things are shown and they are labelled separately:
 
 * Live numbers (badges, metric cards, trace) are computed for the plate that is
   loaded, by `metrics.py`.
-* The ladder is the mean over the 600 test pairs, read from
-  `results/summary.csv` — the same table as the report.
+* The ladder and the Numbers table are the means over the 600 test pairs, read
+  from `results/summary.csv` — the same table as the report. The test size is
+  taken from the operator rows of that table (n = 600 each), not from its
+  `blur (input)` row, whose n is doubled by a merge artifact in the upstream
+  file while its means stay correct.
 
 If a plate is loaded without a sharp reference (`Load plate`), full-reference
 metrics are hidden rather than guessed; only edge energy and Laplacian variance
