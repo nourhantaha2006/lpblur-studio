@@ -160,14 +160,17 @@
   <section class="card chartcard">
     <div class="cardhead">
       <span class="micro">ΔPSNR vs input <em>test split</em></span>
-      <span class="mono dim" id="chartNote">600 pairs</span>
+      <div class="headtools">
+        <span class="mono dim" id="chartNote">600 pairs</span>
+        <button class="ghost tiny" id="numbersBtn" title="the full results table and the tuned parameters">Numbers</button>
+      </div>
     </div>
     <div class="ladder" id="ladder"></div>
   </section>
 
   <section class="card finding">
     <span class="micro">Headline result</span>
-    <p>No classical operator beats the unprocessed input on <b>PSNR</b>. The ones that visibly restore character edges pay for it: <b>CLAHE</b> −1.87 dB, <b>Wiener</b> −0.28 dB, while edge energy rises.</p>
+    <p>Nothing improved full-reference fidelity by more than the spread between images: the best PSNR is <b>median filtering</b> 23.33 dB against <b>23.32 dB</b> for the blurred input (+0.01 dB). The operators that visibly restore character edges pay for it, <b>CLAHE</b> −1.87 dB and <b>Wiener</b> −0.28 dB, while edge energy rises.</p>
     <div class="findingfoot">
       <span class="mono dim">600 held-out pairs</span>
       <span class="mono dim" id="repoLine">github.com/nourhantaha2006/lpblur-plate-enhancement</span>
@@ -185,6 +188,24 @@
     <button class="ghost" id="closeGallery">Close</button>
   </div>
   <div class="galgrid" id="galgrid"></div>
+</div>
+
+<div class="overlay" id="numbers">
+  <div class="overlay-head">
+    <div>
+      <span class="micro">Project results</span>
+      <h2>Every operator on the <span>test split</span></h2>
+      <p class="galsub" id="resSub"></p>
+    </div>
+    <button class="ghost" id="closeNumbers">Close</button>
+  </div>
+  <div class="resbody">
+    <div class="restable" id="restable"></div>
+    <div class="resparams">
+      <span class="micro">Tuned parameters actually used &middot; results/params.json</span>
+      <pre class="mono" id="resParams"></pre>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
