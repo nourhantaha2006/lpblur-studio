@@ -20,6 +20,9 @@ const GROUP_COLOR = {
   combined: "#9b8cff",
 };
 
+// Full-width of the MSE bar (0 at 1200 and up). A display scale only.
+const MSE_BAR_SCALE = 1200;
+
 /* ------------------------------------------------------------------ utils */
 function fmt(v, d = 2) {
   if (v === null || v === undefined || Number.isNaN(v)) return "—";
@@ -47,7 +50,7 @@ function countTo(el, target, decimals) {
   const t0 = performance.now();
   const dur = 520;
   function step(t) {
-    const k = Math.min(1, (t - t0) / dur);
+    const k = Math.max(0, Math.min(1, (t - t0) / dur));
     const e = 1 - Math.pow(1 - k, 3);
     const v = from + (target - from) * e;
     el.textContent = fmt(v, decimals);
@@ -65,9 +68,11 @@ async function init() {
   buildPairs();
   buildMethods();
   buildLadder();
+  buildNumbers();
   const first = state.meta.pairs.find(p => p.name === "grab1227.jpg") || state.meta.pairs[0];
   await loadPair(first.id);
   await runMethod("clahe", true);
+  if (location.hash === "#numbers") $("#numbers").classList.add("on");
   if (state.meta.dataset.available) {
     toast("LPBlur dataset found — " + state.meta.dataset.pairs.length + "+ pairs available");
   }
@@ -124,9 +129,13 @@ function buildMethods() {
     el.innerHTML =
       '<div class="idx">' + String(i + 1).padStart(2, "0") + "</div>" +
       '<div><div class="nm">' + (m.short || m.label) + '</div><div class="pm">' + m.params + "</div></div>" +
-      '<div class="val">' + signed(m.test_dpsnr) + "</div>";
-    el.title = "Test split: PSNR " + fmt(m.test_psnr) + " dB, SSIM " + fmt(m.test_ssim, 4) +
-      " — click to run on the loaded plate";
+      '<div class="val">' +
+      (m.evaluated ? signed(m.test_dpsnr) : "n/a") + "</div>";
+    el.title = m.evaluated
+      ? "Test split: PSNR " + fmt(m.test_psnr) + " dB, SSIM " + fmt(m.test_ssim, 4) +
+        " — click to run on the loaded plate"
+      : "Implemented and runnable, but the project has no test-split row for it " +
+        "(adaptive PSF variant added after the evaluation) — click to run it on the loaded plate";
     el.onclick = () => runMethod(m.key);
     list.appendChild(el);
   });
@@ -316,7 +325,7 @@ function setMetric(sel, value, delta, deltaLabel, unit, decimals, lowerBetter) {
   let pct = 0;
   if (sel === "#mPsnr") pct = ((value - 15) / 15) * 100;
   else if (sel === "#mSsim") pct = value * 100;
-  else pct = Math.max(0, 100 - (value / 1200) * 100);
+  else pct = Math.max(0, 100 - (value / MSE_BAR_SCALE) * 100);  // MSE bar scale, not a sample size
   bar.style.width = Math.max(2, Math.min(100, pct)) + "%";
 }
 
@@ -417,12 +426,83 @@ function buildLadder() {
     el.innerHTML = '<div class="ln">' + (r.short || r.label) + '</div><div class="lb">' + bar +
       '</div><div class="lv">' + signed(d) + "</div>";
     el.title = r.label + " — PSNR " + fmt(r.test_psnr) + " dB, SSIM " + fmt(r.test_ssim, 4) +
-      ", edge energy " + fmt(r.test_grad) + " (600 test pairs)";
+      ", edge energy " + fmt(r.test_grad) + " (" + state.meta.protocol.test + " test pairs)";
     el.onclick = () => runMethod(r.key);
     box.appendChild(el);
   });
-  $("#chartNote").textContent = state.meta.baseline.n + " pairs";
+  const evaluated = state.meta.methods.filter(m => m.evaluated).length;
+  $("#chartNote").textContent = state.meta.protocol.test + " pairs · " + evaluated + " of " +
+    state.meta.methods.length;
   highlightLadder();
+}
+
+/* --------------------------------------------------------------- numbers */
+// The project's own results table (results/summary.csv) and the tuned
+// parameters behind it, so the slider and the numbers sit side by side.
+function buildNumbers() {
+  const meta = state.meta;
+  const rows = meta.methods.slice().sort((a, b) =>
+    (b.evaluated ? b.test_dpsnr : -1e9) - (a.evaluated ? a.test_dpsnr : -1e9));
+  const p = meta.protocol;
+  const box = $("#restable");
+  const head = '<div class="rrow head"><span class="nm">Operator</span><span>Tuned parameters</span>' +
+    '<span class="r">PSNR dB</span><span class="r">SSIM</span><span class="r">MSE</span>' +
+    '<span class="r">Edge</span><span class="r">ΔPSNR</span><span class="r">Wins</span>' +
+    '<span class="r">ms/img</span></div>';
+  const base = meta.baseline;
+  let html = head + '<div class="rrow base"><span class="nm">Blurred input</span>' +
+    '<span class="pm">no operator</span>' +
+    '<span class="r">' + fmt(base.psnr) + '</span>' +
+    '<span class="r">' + fmt(base.ssim, 4) + '</span>' +
+    '<span class="r">' + fmt(base.mse, 1) + '</span>' +
+    '<span class="r">' + fmt(base.grad) + '</span>' +
+    '<span class="r mut">—</span><span class="r mut">—</span>' +
+    '<span class="r mut">0</span></div>';
+  rows.forEach(m => {
+    if (!m.evaluated) {
+      html += '<div class="rrow na"><span class="nm">' + m.label + '</span>' +
+        '<span class="pm">' + m.params + '</span>' +
+        '<span class="wide mut">implemented, no test-split row</span></div>';
+      return;
+    }
+    const d = m.test_dpsnr;
+    const cls = d > 0.005 ? "pos" : d < -0.005 ? "neg" : "mut";
+    html += '<div class="rrow"><span class="nm">' + m.label + '</span>' +
+      '<span class="pm">' + m.params + '</span>' +
+      '<span class="r">' + fmt(m.test_psnr) + '</span>' +
+      '<span class="r">' + fmt(m.test_ssim, 4) + '</span>' +
+      '<span class="r">' + fmt(m.test_mse, 1) + '</span>' +
+      '<span class="r">' + fmt(m.test_grad) + '</span>' +
+      '<span class="r ' + cls + '">' + signed(d) + '</span>' +
+      '<span class="r">' + m.test_wins + '/' + m.test_n + '</span>' +
+      '<span class="r mut">' + fmt(m.test_ms, 1) + '</span></div>';
+  });
+  box.innerHTML = html;
+  $("#resSub").textContent = p.drawn.toLocaleString() + " pairs drawn (seed " + p.seed + ") from the " +
+    p.release_pairs.toLocaleString() + " in the release · " + p.tuning + " for tuning · " +
+    p.test + " held out for testing · means over the test split, from the project's summary.csv";
+  $("#resParams").textContent = paramsText(meta.params);
+}
+
+// results/params.json, one line per operator: the exact values the pipeline runs.
+function paramsText(params) {
+  return Object.keys(params).map(key => {
+    const fields = Object.keys(params[key]);
+    const body = fields.length
+      ? fields.map(f => {
+          const v = params[key][f];
+          return f + " " + (Array.isArray(v) ? v.join("/") : v);
+        }).join("  ·  ")
+      : "no parameters";
+    return key + "\n    " + body;
+  }).join("\n");
+}
+
+function openNumbers(open) {
+  const el = $("#numbers");
+  el.classList.toggle("on", open);
+  if (!history.replaceState) return;
+  history.replaceState(null, "", open ? "#numbers" : location.pathname);
 }
 
 function highlightLadder() {
@@ -490,6 +570,8 @@ function wire() {
   $$(".segmented button").forEach(b => b.onclick = () => setView(b.dataset.view));
   $("#runAll").onclick = runAll;
   $("#closeGallery").onclick = () => $("#gallery").classList.remove("on");
+  $("#numbersBtn").onclick = () => openNumbers(true);
+  $("#closeNumbers").onclick = () => openNumbers(false);
   $("#randomBtn").onclick = async () => {
     const pool = state.meta.dataset.available
       ? state.meta.dataset.pairs.map(n => "dataset:" + n)
@@ -538,7 +620,8 @@ function wire() {
     if (e.key === "ArrowUp") { e.preventDefault(); runMethod(keys[Math.max(0, i - 1)]); }
     if (e.key === "r" || e.key === "R") $("#randomBtn").click();
     if (e.key === "g" || e.key === "G") { if (state.allRows) openGallery(state.allRows); else runAll(); }
-    if (e.key === "Escape") $("#gallery").classList.remove("on");
+    if (e.key === "n" || e.key === "N") openNumbers(true);
+    if (e.key === "Escape") { $("#gallery").classList.remove("on"); openNumbers(false); }
   });
 }
 
